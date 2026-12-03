@@ -1,0 +1,38 @@
+# SBOM Sentinel local setup in VS Code
+# Install separately: Git, Visual Studio Code, Python 3.12 (3.11+ supported),
+# and Node.js 24 with npm. From a terminal, install pnpm: npm install --global pnpm@11
+#
+# VS Code extensions (Extensions > Recommended, or use these terminal commands):
+# code --install-extension ms-python.python
+# code --install-extension ms-python.vscode-pylance
+# code --install-extension ms-python.debugpy
+# Python selects the interpreter, Pylance provides editor hints, and Python Debugger
+# enables the optional Run and Debug configurations. VS Code includes TypeScript support.
+#
+# Create and activate .venv as shown in README.md. Then in the repository root:
+# python -m pip install -r requirements.txt
+# The install below reads all required Python packages from pyproject.toml.
+.
+#
+# Install frontend packages separately from the checked-in pnpm lockfile:
+# cd frontend
+# pnpm install --frozen-lockfile
+# cd ..
+#
+# First-run datasets: python -m sbom_sentinel sync-data
+# Install these optional extras from the repository root when needed:
+# python -m pip install -e ".[ml]"    # XGBoost model, explanations, and evaluation
+# python -m pip install -e ".[dev]"   # pytest and API testing
+# python -m pip install -e ".[e2e]"   # Playwright browser testing
+# python -m playwright install chromium   # Browser for the Playwright tests
+#
+# To generate a local demo model and evaluation after installing the ml extra:
+# python -m sbom_sentinel.demo_model
+# Open Settings > Model evaluation in the dashboard. The demo uses synthetic data.
+# If XGBoost reports an OpenMP loading error on macOS, install libomp using Homebrew.
+# The dashboard and rule-based rankings run with the core install above.
+# Optional standalone tools for the verified inventory comparison:
+# Syft: https://oss.anchore.com/docs/installation/
+# Trivy: https://trivy.dev/latest/getting-started/installation/
+# Verify them with: syft version
+# and: trivy --version

@@ -1,0 +1,14 @@
+.venv/
+*.egg-info/
+/build/
+__pycache__/
+.pytest_cache/
+frontend/node_modules/
+frontend/dist/
+data/cache/
+artifacts/
+*.sqlite*
+
+.pnpm-store/
+
+.env
