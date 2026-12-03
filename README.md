@@ -1,4 +1,4 @@
-# SBOM Sentinel
+# SBOM 
 
 **Know what to fix first.**
 
