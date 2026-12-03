@@ -28,8 +28,8 @@ If `python` is unavailable, try `python3 --version` on macOS or Linux, or `py -3
 ### Step 2 · Download the repository and open its folder
 
 ```sh
-git clone https://github.com/vasavisinganamalla/SBOM.git
-cd SBOM
+git clone https://github.com/vasavisinganamalla/REPO-SEIVE.git
+cd REPO-SEIVE
 ```
 
 In VS Code, choose **File → Open Folder** and select the downloaded **SBOM** folder. The Explorer should show `README.md`, `requirements.txt`, and the `frontend` folder. Open a new terminal in that workspace. If prompted about Workspace Trust, review the repository before enabling its tasks.
