@@ -353,32 +353,7 @@ Training saves the SHA-256 fingerprint and row and group counts for its input. E
 
 ## Git workflow
 
-`main` is the integration branch. Use a descriptive feature branch such as `feat/restore-local-startup`. The table records earlier feature work.
-
-| Feature | Branch                        | Work                                                                                       |
-| ------- | ----------------------------- | ------------------------------------------------------------------------------------------ |
-| #01     | `feat/01-dependency-context`  | Direct and transitive dependency paths                                                     |
-| #02     | `feat/02-source-evidence`     | Python and JavaScript package import evidence                                              |
-| #03     | `feat/03-feature-engineering` | Versioned features and JSONL export                                                        |
-| #04     | `feat/04-nvd-enrichment`      | Offline NVD severity index                                                                 |
-| #05     | `feat/05-readme`              | Setup, usage, and contributor documentation                                                |
-| #06     | `feat/06-scan-worker`         | Durable scan queue, background worker, and dashboard progress                              |
-| #07     | `feat/07-report-exports`      | Standalone HTML reports and OpenVEX exports                                                |
-| #08     | `feat/08-local-deployment`    | Docker Compose and a browser workflow test                        |
-| #09     | `feat/09-package-health`      | Public release, GitHub, and OpenSSF metadata snapshots                                     |
-| #10     | `feat/10-research-datasets`   | Reviewed dataset validation, temporal splitting, and reproducibility manifest              |
-| #11     | `feat/11-symbol-evidence`     | Curated Python and JavaScript affected-symbol call sites                                   |
-| #12     | `feat/12-hardening`           | Streaming request limits and long-scan lease renewal                                       |
-| #13     | `feat/13-offline-index`       | Offline OSV package lookup and snapshot checksums                                          |
-| #14     | `feat/14-baseline-ranking`    | Versioned 100-point baseline with reachability, maintenance, and remediation contributions |
-| #15     | `feat/15-dashboard-redesign`  | Project navigation, searchable investigations, evidence panel, and example workspace       |
-| #16     | `feat/16-project-upload`      | One-file project scanning, dependency locations, and beginner VS Code setup                |
-| #17     | `feat/17-pnpm-uploads`        | pnpm lockfile uploads and clearer errors about missing resolved versions                   |
-| #18     | `feat/18-folder-scanning`     | Folder and source scanning with an upload menu beside New scan                             |
-| #19     | `feat/19-queue-status`        | Scan coverage and filter reset in the investigation queue                                  |
-| #20     | `feat/20-unified-upload`      | One upload control for folders, ZIPs, and files                                            |
-| #21     | `feat/21-vscode-local-setup`  | VS Code startup tasks, debugging, and beginner setup                                       |
-| #22     | `feat/22-verified-sbom`       | Coverage status, Syft and Trivy comparison, detection benchmark, and ML data provenance    |
+`main` is the integration branch. Use a descriptive feature branch, such as `feat/api-docs`.
 
 If you have write access, branch from an up-to-date `main` and push the feature branch:
 
