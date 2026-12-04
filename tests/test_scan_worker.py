@@ -2,9 +2,9 @@ import json
 
 from fastapi.testclient import TestClient
 
-from sbom.api.main import app
-from sbom.workers import job_queue
-from sbom.workers.scan_worker import run_once
+from sbom_sentinel.api.main import app
+from sbom_sentinel.workers import job_queue
+from sbom_sentinel.workers.scan_worker import run_once
 
 SAMPLE = json.dumps({
     "bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,

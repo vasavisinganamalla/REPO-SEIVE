@@ -6,9 +6,9 @@ from zipfile import ZipFile
 
 from fastapi.testclient import TestClient
 
-from sbom.api.main import app
-from sbom.ingestion import ingest
-from sbom.intelligence import affected_version
+from sbom_sentinel.api.main import app
+from sbom_sentinel.ingestion import ingest
+from sbom_sentinel.intelligence import affected_version
 
 
 def test_offline_upload_scan_and_review(tmp_path, monkeypatch):
@@ -152,7 +152,7 @@ def test_sync_keeps_previous_feed_and_attempts_remaining_feeds(tmp_path, monkeyp
 
     import pytest
 
-    from sbom import intelligence
+    from sbom_sentinel import intelligence
 
     previous = tmp_path / "npm.zip"
     previous.write_bytes(b"previous snapshot")

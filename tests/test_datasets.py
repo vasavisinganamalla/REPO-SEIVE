@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from sbom.datasets import groups, split_labels
+from sbom_sentinel.datasets import groups, split_labels
 
 
 def write_labels(path, scans):

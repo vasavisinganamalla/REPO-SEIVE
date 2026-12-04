@@ -1,6 +1,6 @@
-from sbom.analysis import rank
-from sbom.features import normalize_features
-from sbom.ranking.baseline import baseline_contributions
+from sbom_sentinel.analysis import rank
+from sbom_sentinel.features import normalize_features
+from sbom_sentinel.ranking.baseline import baseline_contributions
 
 
 def test_baseline_uses_all_observed_contributions():

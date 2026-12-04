@@ -1,6 +1,6 @@
 [
     {
-        "sbom": "../samples/cyclonedx-python-sample.json",
+        "sbom": "../samples/cyclonedx-python-sbom.json",
         "expected": [
             {
                 "purl": "pkg:pypi/requests@2.19.0",

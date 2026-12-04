@@ -2,8 +2,8 @@ import json
 import sys
 from zipfile import ZipFile
 
-from sbom.cli import main
-from sbom.features import FEATURES, build_features
+from sbom_sentinel.cli import main
+from sbom_sentinel.features import FEATURES, build_features
 
 
 def test_feature_normalization_distinguishes_zero_from_unknown():

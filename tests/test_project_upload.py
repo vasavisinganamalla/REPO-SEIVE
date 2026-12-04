@@ -4,8 +4,8 @@ from zipfile import ZipFile
 
 from fastapi.testclient import TestClient
 
-from sbom.api.main import app
-from sbom.workers.scan_worker import run_once
+from sbom_sentinel.api.main import app
+from sbom_sentinel.workers.scan_worker import run_once
 
 
 def archives(files):
@@ -66,8 +66,8 @@ def test_project_zip_upload_ranks_findings_with_dependency_locations(tmp_path, m
 
 
 def test_pnpm_lockfile_resolves_workspace_dependencies_and_reports_lines():
-    from sbom.ingestion import ingest
-    from sbom.project_upload import project_document
+    from sbom_sentinel.ingestion import ingest
+    from sbom_sentinel.project_upload import project_document
 
     lock = """lockfileVersion: '9.0'
 importers:
@@ -132,7 +132,7 @@ def test_zip_with_source_and_no_manifest(tmp_path, monkeypatch):
 
 
 def test_delete_project_removes_saved_history_and_preserves_other_projects(tmp_path, monkeypatch):
-    from sbom.database.connection import db
+    from sbom_sentinel.database.connection import db
 
     monkeypatch.setenv("SENTINEL_DB", str(tmp_path / "test.sqlite"))
     monkeypatch.setenv("SENTINEL_DATA", str(tmp_path))
