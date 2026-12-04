@@ -1,10 +1,10 @@
-# SBOM 
+# SBOM Sentinel
 
 **Know what to fix first.**
 
 SBOM Sentinel turns a software bill of materials (SBOM) into an investigation queue. It matches installed npm and PyPI package versions against published security advisories, shows how each affected dependency enters your application, and explains which findings deserve review first. The CLI, dashboard, database, and optional model run locally with free, open-source tools.
 
-[Quick start](#quick-start) · [How it works](#how-it-works) · [Verified SBOM comparison](#verified-sbom-comparison) · [Check detection quality](#check-detection-quality) · [Model research](#feature-engineering-and-model-research)
+[Quick start](#quick-start) · [Dashboard scores](#dashboard-scores) · [How it works](#how-it-works) · [Verified SBOM comparison](#verified-sbom-comparison) · [Check detection quality](#check-detection-quality) · [Model research](#feature-engineering-and-model-research)
 
 ## Quick start
 
@@ -32,7 +32,7 @@ git clone https://github.com/vasavisinganamalla/REPO-SEIVE.git
 cd REPO-SEIVE
 ```
 
-In VS Code, choose **File → Open Folder** and select the downloaded **SBOM** folder. The Explorer should show `README.md`, `requirements.txt`, and the `frontend` folder. Open a new terminal in that workspace. If prompted about Workspace Trust, review the repository before enabling its tasks.
+In VS Code, choose **File → Open Folder** and select the downloaded **REPO-SEIVE** folder. The Explorer should show `README.md`, `requirements.txt`, and the `frontend` folder. Open a new terminal in that workspace. If prompted about Workspace Trust, review the repository before enabling its tasks.
 
 Open **Extensions** in the left sidebar, search for `@recommended`, and install the Microsoft extensions listed below. VS Code provides TypeScript editor support out of the box. The same extension IDs and installation requirements are listed in [requirements.txt](requirements.txt).
 
@@ -92,7 +92,7 @@ In the project terminal, run:
 python -m sbom_sentinel sync-data
 ```
 
-Allow several hundred megabytes of downloads on the first run. The data stays in `data/cache/` for future offline scans. If a feed fails, rerun the command when connected. Successfully downloaded feeds remain available.
+You can start the dashboard before syncing. Advisory findings require a local snapshot for the package ecosystem being scanned. Allow several hundred megabytes of downloads on the first run. The data stays in `data/cache/` for future offline scans. If a feed fails, rerun the command when connected. Successfully downloaded feeds remain available.
 
 You can also run **Tasks: Run Task → SBOM: Refresh advisory data** in VS Code.
 
@@ -112,7 +112,7 @@ If Python reports `No module named sbom_sentinel`, select the `.venv` interprete
 
 Activate `.venv` in the API and worker terminals using Step 3. Start each terminal in the SBOM repository root.
 
-Keep all three terminals open. In each new terminal, start in the **SBOM** folder. Activate your virtual environment again in the first two terminals using the activation command from Step 3.
+Keep all three terminals open. In each new terminal, start in the **REPO-SEIVE** folder. Activate your virtual environment again in the first two terminals using the activation command from Step 3.
 
 **Terminal 1 · API**
 
@@ -133,13 +133,15 @@ cd frontend
 pnpm dev
 ```
 
+If ports 8000 or 5173 are occupied, start the API with `--port 8012` and use `pnpm dev --port 5175 --strictPort` for the dashboard. Set `SENTINEL_API_URL=http://127.0.0.1:8012` in the dashboard terminal before starting Vite. In PowerShell, use `$env:SENTINEL_API_URL = 'http://127.0.0.1:8012'`. Open [port 5175](http://127.0.0.1:5175) for this example. The worker connects through the shared SQLite database.
+
 </details>
 
 To debug with breakpoints, stop the regular API or worker task first. Open **Run and Debug**, choose **SBOM: Debug API** or **SBOM: Debug scan worker**, and press **F5**. The other services can stay running.
 
 ### Step 6 · Choose a project file and scan
 
-1. To try it immediately, use [the included sample](data/samples/cyclonedx-python-sample.json). For your own project, ZIP its folder with its dependency files and leave out `node_modules`, `.venv`, build output and secrets. For a single project, you can upload its dependency file directly.
+1. To try it immediately, use [the included sample](data/samples/cyclonedx-python-sbom.json). For your own project, ZIP its folder with its dependency files and leave out `node_modules`, `.venv`, build output and secrets. For a single project, you can upload its dependency file directly.
 2. Click **New scan**. Use the single **Project upload** area beside it. Drop a folder, ZIP, or file there, or click to choose a ZIP or file. If folder drop is unavailable in your browser, ZIP the folder first. Click **Scan project**.
 3. In **Investigation queue**, select a finding. Read **Why this ranks here**, open **Score breakdown**, and check **File locations in your project**.
 4. Open **Reports** to download JSON, CSV, HTML, or OpenVEX. Save a **Human review** first if you need reviewed labels.
@@ -214,7 +216,7 @@ flowchart LR
 - **Inventory.** CycloneDX and SPDX 2.x JSON are supported. A versioned package URL (PURL) identifies an npm or PyPI package for advisory matching.
 - **Evidence.** OSV determines affected package versions. CISA KEV supplies known-exploitation evidence, FIRST EPSS supplies exploitation estimates, and optional NVD data fills missing CVSS values.
 - **Application context.** Dependency depth and shortest paths come from the SBOM. Local Python and JavaScript imports can support potential reachability. Findings without sufficient code evidence retain an unknown reachability status.
-- **Ranking.** Use the weighted baseline for day-to-day review, CVSS for a severity comparison, or maintenance rank sum to compare repository health signals. KEV-listed findings stay at the front of the queue. XGBoost is available for reviewed ranking experiments.
+- **Ranking.** Use the weighted baseline for day-to-day review, CVSS for a severity comparison, or maintenance rank sum to compare repository and registry maintenance signals. KEV-listed findings stay at the front of the queue. XGBoost is available for reviewed ranking experiments.
 - **Outputs.** The dashboard saves scans and reviews in SQLite. The CLI writes JSON reports or unlabeled feature rows to standard output.
 
 An empty queue means the scan found no matching advisories in the available snapshots. Compare **OSV snapshot coverage** with the component total before drawing conclusions.
@@ -266,12 +268,12 @@ Set these environment variables **before** starting the API. Paths are relative 
 | --------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `SENTINEL_DB`         | `data/sentinel.sqlite`              | Projects, scans, findings, and reviews                                                                                                |
 | `SENTINEL_DATA`       | `data/cache`                        | Advisory snapshots and optional NVD index. For CLI commands, use `--data-dir` to select a different directory.                        |
-| `SENTINEL_HEALTH`     | Unset                               | Optional package-health JSON                                                                                                          |
+| `SENTINEL_HEALTH`     | `data/cache/package-health.json`    | Optional package-health JSON                                                                                                          |
 | `SENTINEL_SOURCE_MAP` | Unset                               | Optional operator-controlled JSON mapping project IDs to absolute local source directories. Set it on the worker for dashboard scans. |
 | `SENTINEL_MODEL`      | `artifacts/models/ranker.json`      | Model used by the dashboard's XGBoost ranker. The CLI accepts `--model`.                                                              |
 | `SENTINEL_EVALUATION` | `artifacts/metrics/evaluation.json` | Report shown in **Model evaluation**                                                                                                  |
 
-The dashboard targets the API on port 8000. Keep the API and worker pointed at the same SQLite database. The app is intended for a trusted local user on loopback.
+Vite targets the API on port 8000 by default. Set `SENTINEL_API_URL` before launching Vite if the API uses a different address. Keep the API and worker pointed at the same SQLite database. The app is intended for a trusted local user on loopback.
 
 ### Repository map
 
@@ -283,6 +285,39 @@ The dashboard targets the API on port 8000. Keep the API and worker pointed at t
 | `data/samples/`          | Tracked sample SBOMs                                                                    |
 | `tests/`                 | Backend pipeline, API, and feature tests                                                |
 | `docs/`                  | Architecture, roadmap, and feature schema                                               |
+
+## Dashboard scores
+
+Open a completed scan from **Projects**, then select **Vulnerabilities** or **Investigation queue**. Open a finding to inspect its evidence and the score breakdown.
+
+| Score | Inputs and scale |
+| --- | --- |
+| Weighted baseline | Security evidence, dependency context, and available package-health evidence on a 0–100 scale. |
+| CVSS | A published rating on a 0–10 scale. A finding without a recorded rating shows why the score is unavailable. |
+| Maintenance rank sum | Relative ranks within the scan on a 0–100 scale. It averages the available repository and release signals, including time since the last release and releases in the past year. Higher scores indicate weaker relative maintenance signals. |
+| XGBoost | Raw ranking scores from the loaded model. The dashboard labels scores generated by the synthetic demo. |
+
+Source-only findings use their local rule priority. The other columns apply to dependency findings with the required inputs.
+
+### Load release history for maintenance scores
+
+From the repository root, with your virtual environment active, collect public registry data for a package in the sample SBOM:
+
+```sh
+python -c "from pathlib import Path; Path('data/cache').mkdir(parents=True, exist_ok=True)"
+python -m sbom_sentinel snapshot-registry --purl 'pkg:pypi/urllib3@1.24.1' > urllib3-health.json
+```
+
+If you're creating the first snapshot, move `urllib3-health.json` to `data/cache/package-health.json`. For an existing snapshot, merge its package URL entry into the existing JSON object to retain the other packages. Run the same command with each package's versioned PURL to add coverage. Set `SENTINEL_HEALTH` on the API and worker to use a different file. Adding a snapshot makes maintenance scores available on existing scans when you reopen or reload them. New scans also save available health evidence in their reports.
+
+### Enable XGBoost scores locally
+
+```sh
+python -m pip install ".[ml]"
+python -m sbom_sentinel.demo_model
+```
+
+Reload the dashboard and open **Settings → Model evaluation** for the demo results. The demo trains on 288 synthetic examples and evaluates on 72 held-out synthetic examples. These metrics measure the demo workflow. To measure ranking quality for real findings, use the [reviewed training and evaluation workflow](#feature-engineering-and-model-research). An explicit `SENTINEL_MODEL` is used first, then a locally trained model at the default path, then the demo model.
 
 ## Feature engineering and model research
 
@@ -355,10 +390,10 @@ git push -u origin feat/22-api-docs
 
 Change the branch name and staged files to match your work. Open a pull request against `main`, describe the change and checks, and merge after review. Then update your local copy with `git switch main` followed by `git pull --ff-only origin main`.
 
-If you lack write access, fork [the repository](https://github.com/vasavisinganamalla/SBOM) on GitHub and clone your fork. Add the canonical repository as `upstream` once, then branch from its current `main` and push to your fork:
+If you lack write access, fork [the repository](https://github.com/vasavisinganamalla/REPO-SEIVE) on GitHub and clone your fork. Add the canonical repository as `upstream` once, then branch from its current `main` and push to your fork:
 
 ```sh
-git remote add upstream https://github.com/vasavisinganamalla/SBOM.git
+git remote add upstream https://github.com/vasavisinganamalla/REPO-SEIVE.git
 git fetch upstream
 git switch -c feat/22-api-docs upstream/main
 git add README.md
@@ -366,7 +401,7 @@ git commit -m "#22 Document API responses"
 git push -u origin feat/22-api-docs
 ```
 
-Make your edits before staging. Open the pull request from your fork's feature branch to `vasavisinganamalla/SBOM:main`.
+Make your edits before staging. Open the pull request from your fork's feature branch to `vasavisinganamalla/REPO-SEIVE:main`.
 
 ### Checks before a pull request
 
@@ -380,6 +415,13 @@ pnpm build
 
 Stage only files needed for the change. Keep generated reports, scratch datasets, caches, model outputs, and local SQLite files out of commits.
 
+## Fixes and verification
+
+- Restored the installed Python package, `python -m sbom_sentinel` CLI, API imports, and scan worker startup.
+- Added the documented VS Code tasks and debug profiles. Corrected the sample SBOM links and advisory benchmark input path.
+- Added registry release signals to maintenance ranking and enabled cached health data for existing scan comparisons. Unified model selection for the dashboard comparison and scan worker.
+- Verified the Python test suite, frontend production build, browser scan and report workflow, and advisory benchmark. The benchmark found all 3 expected advisories with zero known false positives in those cases.
+
 ## Troubleshooting
 
 | Symptom                                            | What to check                                                                                                       |
@@ -387,24 +429,9 @@ Stage only files needed for the change. Keep generated reports, scratch datasets
 | Dashboard cannot load projects                     | Confirm the API health endpoint responds and the backend runs on port 8000.                                         |
 | Scan stays queued                                  | Start `python -m sbom_sentinel worker` with the same database as the API.                                           |
 | The scan finds zero advisories                     | Check the listed snapshots, coverage count, and versioned PURLs in the SBOM. Sync the relevant ecosystem and retry. |
-| The upload is rejected                             | Use CycloneDX or SPDX 2.x JSON under the 20 MiB upload limit.                                                       |
+| The upload is rejected                             | Use a supported file or folder. Single files and the combined contents of direct folder uploads are limited to 20 MiB. ZIP uploads are limited to 100 MiB compressed.                                                       |
+| Maintenance rank sum is unavailable | Collect release history or repository evidence for the finding's exact versioned PURL. |
 | The dashboard's XGBoost ranker or evaluation fails | Install the ML extra and create the model or evaluation file listed in local configuration.                         |
 | A sync only partly succeeds                        | Read the failed feed names in the terminal, then rerun `sync-data` when the connection is available.                |
 
 See the [architecture and roadmap](docs/architecture.md) for module boundaries and remaining work. The project is available under the [MIT License](LICENSE).
-
-### Compare the four scores
-
-1. Open **Projects** and select a completed scan. **Vulnerabilities** and **Investigation queue** both show Weighted baseline, CVSS, Maintenance rank sum, and XGBoost for each finding.
-2. Open a finding to see the reason, evidence, file locations, reported fixes, and each method’s score breakdown. CVSS uses its 0–10 scale, the weighted baseline and maintenance method use 0–100, and XGBoost displays its raw ranking score.
-3. A method shows an explanation when its inputs are missing. Source-only findings use their local rule priority. Maintenance rank sum requires repository data, and CVSS requires a recorded rating. In **Dependencies**, use the graph search to find packages outside the initial 80-node view.
-4. To remove a saved project, open **Projects**, click **Actions** or swipe the row left, then choose **Delete** and confirm.
-
-For a local XGBoost workflow demonstration, open the VS Code terminal in the repository root with your Python environment activated and run:
-
-```bash
-python -m pip install -e ".[ml]"
-python -m sbom_sentinel.demo_model
-```
-
-Refresh the dashboard to see the demo scores and open **Settings → Model evaluation** to see the metrics. The demonstration trains on fictional labels and checks the workflow. Use the independently reviewed training and evaluation steps above to measure ranking quality. A configured or locally trained reviewed model takes precedence over the demo model.
