@@ -100,7 +100,7 @@ You can also run **Tasks: Run Task → SBOM: Refresh advisory data** in VS Code.
 
 1. Open the Command Palette with **Cmd+Shift+P** on macOS or **Ctrl+Shift+P** on Windows or Linux.
 2. Type **Tasks: Run Task** and press Enter.
-3. Choose **SBOM: Start all services**. VS Code starts three integrated terminals for the API, scan worker, and dashboard. Leave them running.
+3. Choose **SBOM: Start all services**. VS Code starts **SBOM: API**, **SBOM: Scan worker**, and **SBOM: Dashboard** in separate integrated terminals. Leave them running.
 4. Open the [local dashboard](http://127.0.0.1:5173). You can check the [API health endpoint](http://127.0.0.1:8000/api/v1/health) for `{"status":"ok"}`.
 
 If a task reports that a port is already in use, stop the older local server using that port, then start the task again. If VS Code cannot find `pnpm`, fully reopen it after installing pnpm and check `pnpm --version` in a new integrated terminal. If a scan stays queued, check the **SBOM: Scan worker** terminal and use **Tasks: Run Task → SBOM: Scan worker** if the worker stopped.
@@ -133,7 +133,7 @@ cd frontend
 pnpm dev
 ```
 
-If ports 8000 or 5173 are occupied, start the API with `--port 8012` and use `pnpm dev --port 5175 --strictPort` for the dashboard. Set `SENTINEL_API_URL=http://127.0.0.1:8012` in the dashboard terminal before starting Vite. In PowerShell, use `$env:SENTINEL_API_URL = 'http://127.0.0.1:8012'`. Open [port 5175](http://127.0.0.1:5175) for this example. The worker connects through the shared SQLite database.
+If ports 8000 or 5173 are occupied, start the API with `--port 8012` and use `pnpm dev --port 5175 --strictPort` for the dashboard. On macOS or Linux, run `export SENTINEL_API_URL=http://127.0.0.1:8012` in the dashboard terminal before starting Vite. In PowerShell, use `$env:SENTINEL_API_URL = 'http://127.0.0.1:8012'`. Open [port 5175](http://127.0.0.1:5175) for this example. The worker connects through the shared SQLite database.
 
 </details>
 
@@ -143,11 +143,11 @@ To debug with breakpoints, stop the regular API or worker task first. Open **Run
 
 1. To try it immediately, use [the included sample](data/samples/cyclonedx-python-sbom.json). For your own project, ZIP its folder with its dependency files and leave out `node_modules`, `.venv`, build output and secrets. For a single project, you can upload its dependency file directly.
 2. Click **New scan**. Use the single **Project upload** area beside it. Drop a folder, ZIP, or file there, or click to choose a ZIP or file. If folder drop is unavailable in your browser, ZIP the folder first. Click **Scan project**.
-3. In **Investigation queue**, select a finding. Read **Why this ranks here**, open **Score breakdown**, and check **File locations in your project**.
+3. In **Investigation queue**, select a finding. Read the ranking explanation, open **Score breakdown**, and check **File locations in your project**.
 4. Open **Reports** to download JSON, CSV, HTML, or OpenVEX. Save a **Human review** first if you need reviewed labels.
-5. To stop, run **Tasks: Terminate Task** from the Command Palette and choose **All Tasks**, or press **Ctrl+C** in each service terminal. Next time, start again at Step 5. Refresh the data from Step 4 when you want newer advisories.
+5. To stop, press **Ctrl+C** in each of the three service terminals. Next time, start again at Step 5. Refresh the data from Step 4 when you want newer advisories.
 
-To remove an old upload, open **Projects**, swipe or drag its row left to reveal **Delete**, then click it and confirm. With a keyboard, focus the project and press **Left Arrow** to reveal Delete or **Escape** to close it. Deletion permanently removes that project’s saved uploads, scans, findings, and reviews from Sentinel. Your original files remain on your computer.
+To remove an old upload, open **Projects**, open the row’s **Actions** menu to reveal **Delete**, then click it and confirm. You can also swipe or drag the row left. With a keyboard, focus the project and press **Left Arrow** to reveal Delete or **Escape** to close it. Deletion permanently removes that project’s saved uploads, scans, findings, and reviews from Sentinel. Your original files remain on your computer.
 
 | Upload                     | What Sentinel reads                                    | Location shown                                        |
 | -------------------------- | ------------------------------------------------------ | ----------------------------------------------------- |
@@ -159,13 +159,13 @@ To remove an old upload, open **Projects**, swipe or drag its row left to reveal
 
 Folders and ZIPs also get a static source scan for Python and JavaScript. It identifies a limited set of patterns, including dynamic evaluation, Python pickle deserialization, and shell-enabled subprocess calls. Each result includes its rule, explanation, and file, line, and column. These are candidates for review. The scanner reads supported files without executing the project and skips installed dependencies and build outputs. Check **Overview** for advisory coverage, source-file counts, and parse errors. Dependency advisory matching still needs resolved package versions.
 
-Project ZIPs can be up to **100 MiB**. The ZIP can contain up to 20 MiB of supported source and 5 MiB of dependency manifests. Direct folder uploads have a 20 MiB total limit. If your upload is bigger, leave out media, build output, installed packages, and the `.git` directory, then ZIP the project again.
+Project ZIPs can be up to **100 MiB**. Each project archive can contain up to 1,000 supported source files totaling 20 MiB and 32 dependency manifests totaling 5 MiB. Direct folder uploads also have a 20 MiB combined upload limit. If your upload is bigger, leave out media, build output, installed packages, and the `.git` directory, then ZIP the project again.
 
 ## Verified SBOM comparison
 
 The regular dashboard scan uses the dependency files you upload. The optional comparison is a separate command in the VS Code terminal. It compares the inventories from Syft and Trivy and uses a lockfile-derived inventory as evidence when you supply one.
 
-1. Install [Syft](https://oss.anchore.com/docs/installation/) and [Trivy](https://trivy.dev/latest/getting-started/installation/) using their official instructions. Reopen the VS Code terminal and check `syft version` and `trivy --version`.
+1. Install [Syft](https://oss.anchore.com/docs/installation/) and [Trivy](https://www.trivy.dev/docs/latest/getting-started/installation/) using their official instructions. Reopen the VS Code terminal and check `syft version` and `trivy --version`.
 2. Open a terminal in the SBOM Sentinel repository and activate its `.venv` as in Step 3 of the quick start.
 3. Replace `/path/to/my-project` and the lockfile path with paths to your own project. If your project has a pnpm lockfile, use `pnpm-lock.yaml` instead of `package-lock.json`.
 
@@ -190,27 +190,32 @@ The sample benchmark checks three advisories on affected Python and npm releases
 
 ## Run with Docker Compose
 
-With Docker Engine and the Compose plugin installed, run these commands from the repository root:
+With Docker Engine and the Compose plugin installed, run these commands from the repository root. The included backend image installs core dependencies. Use the [local ML setup](#enable-xgboost-scores-locally) to run XGBoost.
 
 ```sh
 docker compose up --build -d
 docker compose exec api python -m sbom_sentinel sync-data
 ```
 
-Open the [container dashboard](http://127.0.0.1:8080). API, worker, and frontend run as separate processes with one SQLite database and shared advisory storage. `docker compose down` stops the app and preserves its local volumes.
+Open the [container dashboard](http://127.0.0.1:8080). API, worker, and frontend run as separate processes with one SQLite database and shared advisory storage. To change the host ports, copy `.env.example` to `.env` and set `SENTINEL_API_PORT` and `SENTINEL_WEB_PORT`. `docker compose down` stops the app and preserves its local volumes.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    A["Project ZIP, lockfile, SBOM JSON, or local Syft scan"] --> B["Normalize inventory"]
-    B --> C["Match OSV advisories and enrich with KEV, EPSS and optional NVD"]
-    B --> D["Calculate dependency paths and collect optional source and Git evidence"]
-    C --> E["Build versioned features"]
-    D --> E
-    E --> F["Rank findings"]
-    E --> G["Export unlabeled JSONL"]
-    F --> H["CLI report or FastAPI + SQLite + React dashboard"]
+    UI["React dashboard"] -->|"Upload ZIP, folder, lockfile, or SBOM"| API["FastAPI"]
+    API -->|"Normalize upload and queue scan"| DB[("SQLite · uploads, jobs, reports, reviews")]
+    DB -->|"Claim queued scan"| Worker["Scan worker"]
+    Worker --> Engine["Shared analysis · inventory, evidence, features, ranking"]
+    Worker -->|"Save completed report"| DB
+    API -->|"Read reports and save reviews"| DB
+    API -->|"Serve results and exports"| UI
+    API -->|"Synchronous scan endpoint"| Engine
+    CLI["CLI · SBOM JSON or local Syft inventory"] --> Engine
+    Engine -->|"Return scan results or features"| CLI
+    CLI --> Output["JSON reports or unlabeled JSONL"]
+    Snapshots["Local OSV, KEV, EPSS, and optional NVD snapshots"] --> Engine
+    Health["Optional package health and source evidence"] --> Engine
 ```
 
 - **Inventory.** CycloneDX and SPDX 2.x JSON are supported. A versioned package URL (PURL) identifies an npm or PyPI package for advisory matching.
@@ -219,7 +224,7 @@ flowchart LR
 - **Ranking.** Use the weighted baseline for day-to-day review, CVSS for a severity comparison, or maintenance rank sum to compare repository and registry maintenance signals. KEV-listed findings stay at the front of the queue. XGBoost is available for reviewed ranking experiments.
 - **Outputs.** The dashboard saves scans and reviews in SQLite. The CLI writes JSON reports or unlabeled feature rows to standard output.
 
-An empty queue means the scan found no matching advisories in the available snapshots. Compare **OSV snapshot coverage** with the component total before drawing conclusions.
+Compare **OSV snapshot coverage** with the component total when the scan has no dependency advisory findings. Packages without resolved versions or snapshots may lack coverage. Supported project uploads can also produce source findings from static checks.
 
 ## Tools and requirements
 
@@ -237,7 +242,7 @@ The default workflow uses your own machine. A paid API, hosted database, and GPU
 
 ## CLI commands
 
-Run these from the repository root. Use `python -m sbom_sentinel --help` to list commands or append `--help` to see a command's options.
+Run these from the repository root. Use `python -m sbom_sentinel --help` to list commands or append `--help` to see a command's options. On Windows, use PowerShell 7 for examples that redirect JSON or JSONL with `>` so the files are written as UTF-8.
 
 | Command                                                                                                  | Purpose                                                                                                                                                    |
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -262,13 +267,13 @@ To import NVD data, download a gzip feed from the [NVD CVE data feeds](https://n
 
 ### Local configuration
 
-Set these environment variables **before** starting the API. Paths are relative to the directory where you launch it unless you use absolute paths.
+Set these environment variables before launching the service that uses them. Relative paths are resolved from that service’s working directory. Launch the API and worker from the repository root so their default paths point to the same files.
 
 | Variable              | Default                             | Used for                                                                                                                              |
 | --------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `SENTINEL_DB`         | `data/sentinel.sqlite`              | Projects, scans, findings, and reviews                                                                                                |
 | `SENTINEL_DATA`       | `data/cache`                        | Advisory snapshots and optional NVD index. For CLI commands, use `--data-dir` to select a different directory.                        |
-| `SENTINEL_HEALTH`     | `data/cache/package-health.json`    | Optional package-health JSON                                                                                                          |
+| `SENTINEL_HEALTH`     | `package-health.json` in `SENTINEL_DATA` | Optional package-health JSON                                                                                                          |
 | `SENTINEL_SOURCE_MAP` | Unset                               | Optional operator-controlled JSON mapping project IDs to absolute local source directories. Set it on the worker for dashboard scans. |
 | `SENTINEL_MODEL`      | `artifacts/models/ranker.json`      | Model used by the dashboard's XGBoost ranker. The CLI accepts `--model`.                                                              |
 | `SENTINEL_EVALUATION` | `artifacts/metrics/evaluation.json` | Report shown in **Model evaluation**                                                                                                  |
@@ -280,7 +285,8 @@ Vite targets the API on port 8000 by default. Set `SENTINEL_API_URL` before laun
 | Path                     | Contents                                                                                |
 | ------------------------ | --------------------------------------------------------------------------------------- |
 | `src/sbom_sentinel/`     | CLI, SBOM ingestion, intelligence feeds, source and Git evidence, features, and ranking |
-| `src/sbom_sentinel/api/` | FastAPI routes and SQLite persistence                                                   |
+| `src/sbom_sentinel/api/` | FastAPI routes and request limits                                                   |
+| `src/sbom_sentinel/database/` and `src/sbom_sentinel/workers/` | SQLite persistence, durable jobs, and the scan worker |
 | `frontend/`              | React dashboard and its Vite configuration                                              |
 | `data/samples/`          | Tracked sample SBOMs                                                                    |
 | `tests/`                 | Backend pipeline, API, and feature tests                                                |
@@ -347,7 +353,7 @@ Training saves the SHA-256 fingerprint and row and group counts for its input. E
 
 ## Git workflow
 
-`main` is the integration branch. Use one numbered branch per change with the format `feat/NN-short-work-name`. Use the same number in the pull request title, such as **#22 Document API responses**. Pick the next available number.
+`main` is the integration branch. Use a descriptive feature branch such as `feat/restore-local-startup`. The table records earlier feature work.
 
 | Feature | Branch                        | Work                                                                                       |
 | ------- | ----------------------------- | ------------------------------------------------------------------------------------------ |
@@ -358,7 +364,7 @@ Training saves the SHA-256 fingerprint and row and group counts for its input. E
 | #05     | `feat/05-readme`              | Setup, usage, and contributor documentation                                                |
 | #06     | `feat/06-scan-worker`         | Durable scan queue, background worker, and dashboard progress                              |
 | #07     | `feat/07-report-exports`      | Standalone HTML reports and OpenVEX exports                                                |
-| #08     | `feat/08-local-deployment`    | Docker Compose, continuous integration, and a browser workflow test                        |
+| #08     | `feat/08-local-deployment`    | Docker Compose and a browser workflow test                        |
 | #09     | `feat/09-package-health`      | Public release, GitHub, and OpenSSF metadata snapshots                                     |
 | #10     | `feat/10-research-datasets`   | Reviewed dataset validation, temporal splitting, and reproducibility manifest              |
 | #11     | `feat/11-symbol-evidence`     | Curated Python and JavaScript affected-symbol call sites                                   |
@@ -379,13 +385,13 @@ If you have write access, branch from an up-to-date `main` and push the feature 
 ```sh
 git switch main
 git pull --ff-only origin main
-git switch -c feat/22-api-docs
+git switch -c feat/api-docs
 
 git status
 git diff
 git add README.md
-git commit -m "#22 Document API responses"
-git push -u origin feat/22-api-docs
+git commit -m "Document API responses"
+git push -u origin feat/api-docs
 ```
 
 Change the branch name and staged files to match your work. Open a pull request against `main`, describe the change and checks, and merge after review. Then update your local copy with `git switch main` followed by `git pull --ff-only origin main`.
@@ -395,10 +401,10 @@ If you lack write access, fork [the repository](https://github.com/vasavisingana
 ```sh
 git remote add upstream https://github.com/vasavisinganamalla/REPO-SEIVE.git
 git fetch upstream
-git switch -c feat/22-api-docs upstream/main
+git switch -c feat/api-docs upstream/main
 git add README.md
-git commit -m "#22 Document API responses"
-git push -u origin feat/22-api-docs
+git commit -m "Document API responses"
+git push -u origin feat/api-docs
 ```
 
 Make your edits before staging. Open the pull request from your fork's feature branch to `vasavisinganamalla/REPO-SEIVE:main`.
@@ -406,7 +412,7 @@ Make your edits before staging. Open the pull request from your fork's feature b
 ### Checks before a pull request
 
 ```sh
-python -m pip install ".[dev]"
+python -m pip install ".[dev,ml]"
 python -m pytest
 cd frontend
 pnpm install --frozen-lockfile
@@ -426,9 +432,9 @@ Stage only files needed for the change. Keep generated reports, scratch datasets
 
 | Symptom                                            | What to check                                                                                                       |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Dashboard cannot load projects                     | Confirm the API health endpoint responds and the backend runs on port 8000.                                         |
+| Dashboard cannot load projects                     | Confirm the API health endpoint responds at the address configured in Vite. The default port is 8000.                                         |
 | Scan stays queued                                  | Start `python -m sbom_sentinel worker` with the same database as the API.                                           |
-| The scan finds zero advisories                     | Check the listed snapshots, coverage count, and versioned PURLs in the SBOM. Sync the relevant ecosystem and retry. |
+| The scan finds zero advisories                     | Check the listed snapshots, coverage count, and versioned PURLs in the SBOM. Run `sync-data` and retry. |
 | The upload is rejected                             | Use a supported file or folder. Single files and the combined contents of direct folder uploads are limited to 20 MiB. ZIP uploads are limited to 100 MiB compressed.                                                       |
 | Maintenance rank sum is unavailable | Collect release history or repository evidence for the finding's exact versioned PURL. |
 | The dashboard's XGBoost ranker or evaluation fails | Install the ML extra and create the model or evaluation file listed in local configuration.                         |
