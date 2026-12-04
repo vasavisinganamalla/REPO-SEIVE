@@ -67,8 +67,16 @@ def test_offline_upload_scan_and_review(tmp_path, monkeypatch):
     assert scores["baseline"]["score"] == finding["priority_score"]
     assert scores["baseline"]["explanation"]["CISA KEV"] == 20
     assert scores["cvss"]["reason"] == "No CVSS rating recorded"
-    assert scores["rank_sum"]["reason"] == "No repository maintenance evidence recorded"
+    assert scores["rank_sum"]["reason"] == "No repository or release maintenance evidence recorded"
     assert scores["ml"]["reason"]
+
+    (tmp_path / "package-health.json").write_text(json.dumps({
+        finding["component"]["purl"]: {"days_since_last_release": 45, "releases_last_year": 2},
+    }))
+    updated = client.get(f'/api/v1/scans/{report["scan_id"]}/ranking-comparison').json()
+    maintenance = updated["findings"][finding["id"]]["rank_sum"]
+    assert maintenance["score"] == 50
+    assert maintenance["explanation"] == {"days_since_last_release": 25, "releases_last_year": 25}
     path = f'/api/v1/findings/{finding["id"]}'
     assert len(client.get(path + "/evidence").json()) == 3
     assert client.get(path + "/explanation").json()["contributions"]["CISA KEV"] == 20

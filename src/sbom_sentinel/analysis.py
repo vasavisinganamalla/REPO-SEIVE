@@ -11,7 +11,12 @@ from .reachability import javascript_calls, python_calls
 from .source_scan import RULES
 
 METHODS = ("baseline", "cvss", "rank_sum", "ml")
-RANKING_VERSIONS = dict.fromkeys(METHODS, "0.1.0") | {"baseline": BASELINE_VERSION}
+MAINTENANCE_FIELDS = {
+    "contributors": -1, "days_since_last_commit": 1, "commits_last_90_days": -1,
+    "repository_archived": 1, "lines_of_code": 1, "days_since_last_release": 1,
+    "releases_last_year": -1,
+}
+RANKING_VERSIONS = dict.fromkeys(METHODS, "0.1.0") | {"baseline": BASELINE_VERSION, "rank_sum": "0.2.0"}
 
 
 def rank(findings, method="baseline", model_path=None):
@@ -25,8 +30,7 @@ def rank(findings, method="baseline", model_path=None):
         predictions = []
     if method == "rank_sum":
         # Percentile ranks within this scan; mean tied positions share a rank.
-        fields = {"contributors": -1, "days_since_last_commit": 1, "commits_last_90_days": -1,
-                  "repository_archived": 1, "lines_of_code": 1}
+        fields = MAINTENANCE_FIELDS
         distributions = {key: sorted(direction * f["features"][key] for f in findings
                                      if f["features"][key] is not None)
                          for key, direction in fields.items()}
@@ -64,7 +68,7 @@ def rank(findings, method="baseline", model_path=None):
     return findings
 
 
-def compare_rankings(findings, model_path):
+def compare_rankings(findings, model_path, health=None):
     """Compare methods on the evidence persisted with a completed scan."""
     comparison = {item["id"]: {} for item in findings}
     dependencies = [{**item, "features": normalize_features(item.get("features") or {})}
@@ -79,7 +83,16 @@ def compare_rankings(findings, model_path):
         if not dependencies:
             continue
         try:
-            rows = rank([item.copy() for item in dependencies], method, model_path)
+            inputs = [item.copy() for item in dependencies]
+            if method == "rank_sum" and health:
+                for item in inputs:
+                    record = health.get(item["component"]["purl"], {})
+                    item["features"] = normalize_features({
+                        **item["features"],
+                        **{key: record[key] for key in MAINTENANCE_FIELDS
+                           if item["features"][key] is None and key in record},
+                    })
+            rows = rank(inputs, method, model_path)
         except (ValueError, ImportError, OSError, RuntimeError) as error:
             if method != "ml":
                 raise
@@ -91,7 +104,7 @@ def compare_rankings(findings, model_path):
             if method == "cvss" and item["features"]["cvss"] is None:
                 score = {"reason": "No CVSS rating recorded"}
             elif method == "rank_sum" and not item["explanation"]:
-                score = {"reason": "No repository maintenance evidence recorded"}
+                score = {"reason": "No repository or release maintenance evidence recorded"}
             else:
                 score = {"score": item["priority_score"], "explanation": item["explanation"],
                          "base_value": item["explanation_base_value"]}
