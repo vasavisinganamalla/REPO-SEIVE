@@ -1,6 +1,6 @@
 import json
 
-from sbom import verification
+from sbom_sentinel import verification
 
 
 def sbom(*packages):
@@ -31,7 +31,7 @@ def test_project_comparison_keeps_results_when_optional_tool_fails(tmp_path, mon
 
 def test_benchmark_refuses_uncounted_negative_without_snapshot(tmp_path):
     import pytest
-    from sbom.benchmark import run_benchmark
+    from sbom_sentinel.benchmark import run_benchmark
 
     (tmp_path / "app.json").write_text(json.dumps(sbom("example")))
     manifest = tmp_path / "benchmark.json"

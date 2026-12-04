@@ -3,7 +3,7 @@ from urllib.error import HTTPError
 
 import pytest
 
-from sbom import registry_health
+from sbom_sentinel import registry_health
 
 DATE = datetime(2025, 1, 10, tzinfo=UTC)
 

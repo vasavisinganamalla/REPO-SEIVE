@@ -1,8 +1,8 @@
 import json
 from zipfile import ZipFile
 
-from sbom.intelligence import match
-from sbom.osv_index import build_index
+from sbom_sentinel.intelligence import match
+from sbom_sentinel.osv_index import build_index
 
 
 def write_snapshot(path, hit):

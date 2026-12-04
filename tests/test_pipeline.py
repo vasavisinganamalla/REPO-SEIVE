@@ -6,9 +6,9 @@ from zipfile import ZipFile
 
 from fastapi.testclient import TestClient
 
-from sbom.api.main import app
-from sbom.ingestion import ingest
-from sbom.intelligence import affected_version
+from sbom_sentinel.api.main import app
+from sbom_sentinel.ingestion import ingest
+from sbom_sentinel.intelligence import affected_version
 
 
 def test_offline_upload_scan_and_review(tmp_path, monkeypatch):
@@ -67,8 +67,16 @@ def test_offline_upload_scan_and_review(tmp_path, monkeypatch):
     assert scores["baseline"]["score"] == finding["priority_score"]
     assert scores["baseline"]["explanation"]["CISA KEV"] == 20
     assert scores["cvss"]["reason"] == "No CVSS rating recorded"
-    assert scores["rank_sum"]["reason"] == "No repository maintenance evidence recorded"
+    assert scores["rank_sum"]["reason"] == "No repository or release maintenance evidence recorded"
     assert scores["ml"]["reason"]
+
+    (tmp_path / "package-health.json").write_text(json.dumps({
+        finding["component"]["purl"]: {"days_since_last_release": 45, "releases_last_year": 2},
+    }))
+    updated = client.get(f'/api/v1/scans/{report["scan_id"]}/ranking-comparison').json()
+    maintenance = updated["findings"][finding["id"]]["rank_sum"]
+    assert maintenance["score"] == 50
+    assert maintenance["explanation"] == {"days_since_last_release": 25, "releases_last_year": 25}
     path = f'/api/v1/findings/{finding["id"]}'
     assert len(client.get(path + "/evidence").json()) == 3
     assert client.get(path + "/explanation").json()["contributions"]["CISA KEV"] == 20
@@ -152,7 +160,7 @@ def test_sync_keeps_previous_feed_and_attempts_remaining_feeds(tmp_path, monkeyp
 
     import pytest
 
-    from sbom import intelligence
+    from sbom_sentinel import intelligence
 
     previous = tmp_path / "npm.zip"
     previous.write_bytes(b"previous snapshot")

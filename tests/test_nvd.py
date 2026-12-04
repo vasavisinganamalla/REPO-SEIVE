@@ -4,8 +4,8 @@ from zipfile import ZipFile
 
 import pytest
 
-from sbom.analysis import analyze
-from sbom.nvd import import_feed
+from sbom_sentinel.analysis import analyze
+from sbom_sentinel.nvd import import_feed
 
 CVE = "CVE-2000-0001"
 VECTOR = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"

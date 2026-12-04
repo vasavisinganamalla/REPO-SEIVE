@@ -1,8 +1,8 @@
 import json
 from zipfile import ZipFile
 
-from sbom.analysis import analyze
-from sbom.context import javascript_imports
+from sbom_sentinel.analysis import analyze
+from sbom_sentinel.context import javascript_imports
 
 
 def test_javascript_imports_use_syntax_and_preserve_package_scope(tmp_path):
@@ -47,7 +47,7 @@ def test_analysis_marks_npm_import_as_potential_evidence(tmp_path):
 
 
 def test_curated_python_and_javascript_symbols_include_only_direct_calls(tmp_path):
-    from sbom.reachability import javascript_calls, python_calls
+    from sbom_sentinel.reachability import javascript_calls, python_calls
 
     (tmp_path / "app.py").write_text(
         "from sample.parser import parse as parse_input\n"

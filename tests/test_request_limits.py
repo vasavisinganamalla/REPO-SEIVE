@@ -2,7 +2,7 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from sbom.api.middleware import RequestBodyLimit
+from sbom_sentinel.api.middleware import RequestBodyLimit
 
 
 def test_request_limit_rejects_known_and_streamed_lengths():

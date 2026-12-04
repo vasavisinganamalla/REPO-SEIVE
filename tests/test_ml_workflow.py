@@ -3,8 +3,8 @@ import json
 
 import pytest
 
-from sbom.datasets import split_labels
-from sbom.ml import evaluate, predict, train
+from sbom_sentinel.datasets import split_labels
+from sbom_sentinel.ml import evaluate, predict, train
 
 
 def test_training_evaluation_and_leakage_guard(tmp_path):
